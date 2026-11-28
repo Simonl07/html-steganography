@@ -3,8 +3,8 @@ import re
 import AES
 import base64
 
-prefix_regex = re.compile('^(?P<match>[\s]+)\S')
-suffix_regex = re.compile('\S(?P<match>[\s]+)$')
+prefix_regex = re.compile(r'^(?P<match>[ \t]+)\S')
+suffix_regex = re.compile(r'\S(?P<match>[\s]+)$')
 
 
 bit_space_map = {
@@ -58,7 +58,6 @@ def encode_line(line, queue):
     capacity = 0
     for s in trailing_spaces:
         capacity += bit_space_map[char_bit_map[s]]
-    padded = False
     prefix = ''
 
     while len(queue) != 0 and bit_space_map[queue[0]] <= capacity:
@@ -67,26 +66,23 @@ def encode_line(line, queue):
         prefix += bit_char_map[bit]
 
     if capacity != 0:
-        padded = True
         prefix += ' ' * capacity
 
     line = prefix + line[len(trailing_spaces):]
-
-    if padded:
-        line = re.sub('[\t \n]*$', (' ' * capacity) + "\n", line)
+    line = line.rstrip(' \t\r\n') + (' ' * capacity) + "\n"
 
     return line
 
 
 def decode_line(line, queue):
     prefix = get_space(line, prefix_regex)
-    suffix_match = re.search('\S(?P<match>[\t ]+)$', line)
+    suffix_match = re.search(r'\S(?P<match>[\t ]+)$', line)
     if not suffix_match:
         suffix = ''
     else:
         suffix = suffix_match.group('match')
 
-    temp = prefix[: len(prefix) - len(suffix)]
+    temp = prefix[:max(0, len(prefix) - len(suffix))]
     queue.append(temp)
 
 
@@ -135,7 +131,7 @@ def encode(input_file, output, message):
 
 
 @cli.command(short_help='decode a given HTML file')
-@click.argument('input_file', type=click.File('r+'))
+@click.argument('input_file', type=click.File('r'))
 @click.argument('key', type=str)
 @click.argument('iv', type=str)
 def decode(input_file, key, iv):
@@ -161,7 +157,7 @@ def decode(input_file, key, iv):
 
 
 @cli.command(short_help='calculate the maximum capacity of the given HTML document')
-@click.argument('input_file', type=click.File('r+'))
+@click.argument('input_file', type=click.File('r'))
 def maxcap(input_file):
     lines = input_file.readlines()
     total = 0
